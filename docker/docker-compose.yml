@@ -1,0 +1,99 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.5.1
+    container_name: keycloak
+    environment:
+      HOSTNAME: keycloak
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: true
+      KC_HTTP_ENABLED: true
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME: http://localhost.idyatech.fr/auth
+    command:
+      - start
+      - --http-port=8180
+      - --import-realm
+    ports:
+      - "8180:8180"
+      - "9000:9000"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./quarkus-realm.json:/opt/keycloak/data/import/quarkus-realm.json:ro
+    networks:
+      - weather-network
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /auth/health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Weather MCP Server
+  weather-app:
+    build:
+      context: ..
+      dockerfile: ././src/main/docker/Dockerfile.legacy-jar
+    container_name: weather-mcp-server
+    environment:
+      QUARKUS_OIDC_AUTH_SERVER_URL: http://localhost.idyatech.fr/auth/realms/quarkus
+      QUARKUS_HTTP_HOST: 0.0.0.0
+      QUARKUS_HTTP_PORT: 8080
+      QUARKUS_HTTP_CORS_ENABLED: true
+      QUARKUS_HTTP_CORS_ORIGINS: http://0.0.0.0:6274,http://localhost:6274,http://127.0.0.1:6274
+      QUARKUS_OIDC_RESOURCE-METADATA_ENABLED: true
+      QUARKUS_OIDC_RESOURCE_METADATA_RESOURCE: http://localhost:8080
+      QUARKUS_OIDC_RESOURCE_METADATA_FORCE_HTTPS_SCHEME: false
+      QUARKUS_OIDC_RESOURCE_METADATA_SCOPES_SUPPORTED: mcp:resources mcp:tools mcp:prompts
+      QUARKUS_OIDC_AUTHENTICATION_VERIFY_ACCESS_TOKEN: false
+      QUARKUS_OIDC_TOKEN_AUDIENCE: http://localhost:8080/mcp/sse
+      QUARKUS_LOG_CATEGORY__IO_QUARKUS_OIDC__LEVEL: FINE
+    ports:
+      - "8081:8080"
+    networks:
+      - weather-network
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  # MCP Inspector
+  mcp-inspector:
+    image: ghcr.io/modelcontextprotocol/inspector
+    container_name: mcp-inspector
+    environment:
+      MCP_AUTO_OPEN_ENABLED: false
+      HOST: 0.0.0.0
+      ALLOWED_ORIGINS: http://0.0.0.0:6274,http://127.0.0.1:6274
+    ports:
+      - "6274:6274"
+      - "6277:6277"
+    networks:
+      - weather-network
+    depends_on:
+      - weather-app
+
+  nginx:
+    image: nginx
+    container_name: nginx
+    restart: on-failure
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    ports:
+      - 80:80
+      - 8080:8080
+    environment:
+      - TZ=Europe/Paris
+    networks:
+      weather-network:
+        aliases:
+          - localhost.idyatech.fr
+    depends_on:
+      keycloak:
+        condition: service_healthy
+networks:
+  weather-network:
+    driver: bridge
+
+volumes:
+  keycloak_data:
+
