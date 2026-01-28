@@ -161,7 +161,7 @@ Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE) pour plus de
 
 ## 👤 Auteur
 
-**Bouchouareb Bayat**
+**Bouchouareb ayat**
 - GitHub: [@bouchouarebayat](https://github.com/bouchouarebayat)
 
 ---
