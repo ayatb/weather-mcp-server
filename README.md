@@ -5,15 +5,15 @@
 [![Java](https://img.shields.io/badge/Java-17+-orange.svg)](https://openjdk.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-blue.svg)](https://docs.docker.com/compose/)
 
-Un serveur **Model Context Protocol (MCP)** sécurisé construit avec **Quarkus** pour fournir des données météorologiques en temps réel via l'API Weather.gov.
+A secure **Model Context Protocol (MCP)** server built with **Quarkus** to provide real-time weather data via the Weather.gov API.
 
-## 🎯 Fonctionnalités
+## 🎯 Features
 
-- **🔐 OAuth 2.0 / OpenID Connect** : Authentification sécurisée avec Keycloak
-- **🌡️ API Météo** : Récupération des alertes et prévisions météo pour les États-Unis
-- **🔌 Protocole MCP** : Compatible avec les clients MCP comme Claude Desktop
-- **🐳 Docker Ready** : Stack complète containerisée (Keycloak, Nginx, Weather App)
-- **🛡️ CORS Configuré** : Support des requêtes cross-origin pour les clients web
+- **🔐 OAuth 2.0 / OpenID Connect**: Secure authentication with Keycloak
+- **🌡️ Weather API**: Retrieve weather alerts and forecasts for the United States
+- **🔌 MCP Protocol**: Compatible with MCP clients like Claude Desktop
+- **🐳 Docker Ready**: Fully containerized stack (Keycloak, Nginx, Weather App)
+- **🛡️ CORS Configured**: Cross-origin request support for web clients
 
 ## 🏗️ Architecture
 
@@ -30,62 +30,64 @@ Un serveur **Model Context Protocol (MCP)** sécurisé construit avec **Quarkus*
                         └─────────────────┘     └─────────────────┘
 ```
 
-## 🛠️ Technologies
+## 🛠️ Tech Stack
 
-| Composant | Technologie |
-|-----------|-------------|
+| Component | Technology |
+|-----------|------------|
 | Backend | Quarkus 3.30.6 (Java 17+) |
-| Protocole | MCP Server HTTP 1.8.1 |
-| Authentification | Keycloak 26.5.1 + OIDC |
+| Protocol | MCP Server HTTP 1.8.1 |
+| Authentication | Keycloak 26.5.1 + OIDC |
 | Reverse Proxy | Nginx |
-| Conteneurisation | Docker Compose |
-| API Externe | Weather.gov API |
+| Containerization | Docker Compose |
+| External API | Weather.gov API |
 
-## 🚀 Démarrage Rapide
+## 🚀 Quick Start
 
-### Prérequis
+### Prerequisites
 
 - Java 17+
 - Maven 3.9+
 - Docker & Docker Compose
 
-### Option 1: Lancement avec Docker Compose (Recommandé)
+### Option 1: Launch with Docker Compose (Recommended)
 
 ```bash
-# Construire et lancer tous les services
+# Build the project
+./mvnw package -Dquarkus.package.jar.type=legacy-jar
+# Build and start all services
 cd docker
 docker-compose up --build -d
 
-# Vérifier les logs
+# Check logs
 docker-compose logs -f weather-app
 ```
 
-**Services disponibles :**
+**Available services:**
 - Weather MCP Server: `http://localhost:8080`
 - Keycloak Admin: `http://localhost:8180/auth` (admin/admin)
 - MCP Inspector: `http://localhost:6274`
 
-### Option 2: Lancement Local
+### Option 2: Local Launch
 
 ```bash
-# Compiler le projet
+# Build the project
 ./mvnw clean package
 
-# Lancer l'application
+# Run the application
 java -jar target/weather-1.0.0-SNAPSHOT-runner.jar
 ```
 
 ## 🔧 Configuration
 
-### Variables d'environnement principales
+### Main Environment Variables
 
-| Variable | Description | Défaut |
-|----------|-------------|--------|
-| `QUARKUS_OIDC_AUTH_SERVER_URL` | URL du serveur Keycloak | `http://localhost:8180/realms/quarkus` |
-| `QUARKUS_HTTP_PORT` | Port HTTP | `8080` |
-| `QUARKUS_HTTP_CORS_ORIGINS` | Origines CORS autorisées | `http://localhost:6274` |
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `QUARKUS_OIDC_AUTH_SERVER_URL` | Keycloak server URL | `http://localhost:8180/realms/quarkus` |
+| `QUARKUS_HTTP_PORT` | HTTP Port | `8080` |
+| `QUARKUS_HTTP_CORS_ORIGINS` | Allowed CORS origins | `http://localhost:6274` |
 
-### Fichier application.properties
+### application.properties File
 
 ```properties
 # OIDC Configuration
@@ -98,72 +100,159 @@ quarkus.http.auth.permission.mcp-endpoints.paths=/mcp/sse
 quarkus.http.auth.permission.mcp-endpoints.policy=authenticated
 ```
 
-## 📡 Endpoints MCP
+## 📡 MCP Endpoints
 
-### Tools disponibles
+### Available Tools
 
-| Outil | Description | Paramètres |
-|-------|-------------|------------|
-| `getAlerts` | Récupère les alertes météo pour un état US | `state` (ex: CA, NY) |
-| `getForecast` | Récupère les prévisions météo | `latitude`, `longitude` |
+| Tool | Description | Parameters |
+|------|-------------|------------|
+| `getAlerts` | Retrieve weather alerts for a US state | `state` (e.g., CA, NY) |
+| `getForecast` | Retrieve weather forecast | `latitude`, `longitude` |
 
-### Endpoints OAuth
+### OAuth Endpoints
 
 | Endpoint | Description |
 |----------|-------------|
-| `/.well-known/oauth-protected-resource` | Métadonnées de la ressource protégée |
-| `/.well-known/oauth-authorization-server` | Redirection vers Keycloak |
-| `/mcp/sse` | Endpoint SSE pour les clients MCP |
+| `/.well-known/oauth-protected-resource` | Protected resource metadata |
+| `/.well-known/oauth-authorization-server` | Redirect to Keycloak |
+| `/mcp/sse` | SSE endpoint for MCP clients |
 
-## 🔐 Sécurité
+## 🔐 Security
 
-Le projet implémente une sécurité complète OAuth 2.0 :
+This project implements complete OAuth 2.0 security:
 
-1. **Authentification** : Token Bearer via Keycloak
-2. **Autorisation** : Permissions basées sur les scopes (`mcp:read`, `mcp:tools`, etc.)
-3. **Filtre personnalisé** : `OAuthProtectedResourceFilter` pour enrichir les métadonnées OAuth
+1. **Authentication**: Bearer token via Keycloak
+2. **Authorization**: Scope-based permissions (`mcp:resources`, `mcp:tools`, `mcp:prompts`)
+3. **Custom Filter**: `OAuthProtectedResourceFilter` to enrich OAuth metadata
 
-## 🧪 Tests
+## 🔑 Authentication Flow with MCP Inspector
 
-```bash
-# Lancer les tests unitaires
-./mvnw test
+This section describes the complete OAuth 2.0 authentication process using the MCP Inspector client.
 
-# Lancer les tests d'intégration
-./mvnw verify
-```
+### Step 1: Connect to the MCP Server
 
-## 📁 Structure du Projet
+Launch MCP Inspector and configure the connection to your Weather MCP Server:
+
+![MCP Inspector Connection](images/mcp1.png)
+
+### Step 2: Metadata Discovery
+
+The client automatically discovers OAuth metadata from the `.well-known` endpoints:
+
+![Metadata Discovery](images/metadata-discovery.png)
+
+### Step 3: Keycloak Dynamic Client Registration
+
+MCP Inspector uses OAuth 2.0 Dynamic Client Registration (RFC 7591) to automatically register itself as a client in Keycloak. This happens transparently on first connection:
+
+![Client Registration](images/client-registration.png)
+
+The client is registered with:
+- **Client ID**: Auto-generated unique identifier
+- **Redirect URIs**: MCP Inspector callback URL
+- **Grant Types**: `authorization_code`, `refresh_token`
+- **Token Endpoint Auth**: `none` (public client)
+
+You can verify the client registration in the Keycloak Admin Console:
+
+![Keycloak Client Registration](images/keycloak-client-registration.png)
+
+### Step 4: Preparing Authentication
+
+MCP Inspector prepares the OAuth authorization request with PKCE (Proof Key for Code Exchange) for enhanced security:
+
+![Preparing Auth](images/preparing-auth.png)
+
+The client generates:
+- **Code Verifier**: Random string for PKCE
+- **Code Challenge**: SHA256 hash of the verifier
+- **State**: Anti-CSRF token
+- **Scopes**: Requested permissions (`mcp:resources`, `mcp:tools`, `mcp:prompts`)
+
+### Step 5: Authentication and Consent
+
+You are redirected to Keycloak for authentication. After entering your credentials, Keycloak asks for your consent to grant the requested scopes:
+
+![Keycloak Consent](images/keycloak-consent.png)
+
+### Step 6: Authorization Code
+
+After successful authentication and consent, Keycloak returns an authorization code:
+
+![Authorization Code](images/keucloak-code.png)
+
+### Step 7: Token Exchange
+
+The client exchanges the authorization code for an access token:
+
+![Token Exchange](images/keycloak-token-request.png)
+
+### Step 8: Authentication Complete
+
+You are now authenticated and can use the MCP tools:
+
+![Authentication Complete](images/authentication-complete.png)
+
+### Keycloak Configuration
+
+To enable the OAuth 2.0 authentication flow with MCP clients, Keycloak must be properly configured.
+
+#### Anonymous Client Registration
+
+For **Step 3 (Dynamic Client Registration)** to work, Keycloak must be configured to accept anonymous client registrations as required by the [MCP Security Specification](https://spec.modelcontextprotocol.io/specification/2025-03-26/basic/authorization/).
+
+In the Keycloak Admin Console:
+1. Navigate to **Realm Settings** → **Client Registration** → **Anonymous access Policies**
+2. Under **Anonymous Access Policies**, configure the allowed settings: 
+
+This allows MCP clients like MCP Inspector to dynamically register themselves without prior authentication.
+
+#### Allowed Scopes
+
+Configure the allowed scopes in Keycloak client settings:
+
+![Allowed Scopes](images/keycloak-allowed-scope.png)
+
+#### Trusted Hosts
+
+Ensure MCP Inspector's origin is configured as a trusted host:
+
+![Trusted Hosts](images/keycloak-trusted-host.png)
+
+
+## 📁 Project Structure
 
 ```
 weather/
 ├── docker/
-│   ├── docker-compose.yml      # Orchestration des services
-│   ├── quarkus-realm.json      # Configuration Keycloak
+│   ├── docker-compose.yml      # Service orchestration
+│   ├── quarkus-realm.json      # Keycloak configuration
 │   └── nginx/
-│       └── conf.d/             # Configuration Nginx
+│       └── conf.d/             # Nginx configuration
 ├── src/main/
 │   ├── java/org/acme/
-│   │   ├── Weather.java                      # Logique MCP Tools
-│   │   └── OAuthProtectedResourceFilter.java # Filtre OAuth
+│   │   ├── Weather.java                      # MCP Tools logic
+│   │   └── OAuthProtectedResourceFilter.java # OAuth filter
 │   └── resources/
 │       └── application.properties
 └── pom.xml
 ```
 
-## 🤝 Contribution
+## 📚 References
 
-Les contributions sont les bienvenues ! N'hésitez pas à ouvrir une issue ou une pull request.
+- [Quarkus MCP Server Documentation](https://docs.quarkiverse.io/quarkus-mcp-server/dev/index.html)
+- [Quarkus OIDC Bearer Token Authentication](https://quarkus.io/guides/security-oidc-bearer-token-authentication)
+- [MCP Authorization Specification](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization)
 
-## 📄 Licence
+## 📄 License
 
-Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE) pour plus de détails.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 👤 Auteur
+## 👤 Author
 
-**Bouchouareb ayat**
-- GitHub: [@bouchouarebayat](https://github.com/bouchouarebayat)
+**Bouchouareb Ayat**
+- GitHub: [@ayatb](https://github.com/ayatb)
 
 ---
 
-⭐ Si ce projet vous a été utile, n'hésitez pas à lui donner une étoile !
+⭐ If you found this project useful, please give it a star!

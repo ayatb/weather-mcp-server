@@ -13,11 +13,11 @@ import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 
 /**
- * Filtre Vert.x qui intercepte les requêtes vers l'endpoint .well-known/oauth-protected-resource
- * AVANT le handler OIDC par défaut, et génère une réponse enrichie avec scopes_supported.
+ * Vert.x filter that intercepts requests to the .well-known/oauth-protected-resource endpoint
+ * BEFORE the default OIDC handler, and generates an enriched response with scopes_supported.
  *
- * Le RouteFilter avec une valeur négative s'exécute AVANT les handlers normaux.
- * En appelant response.end() sans context.next(), on empêche le handler OIDC de s'exécuter.
+ * A RouteFilter with a negative value runs BEFORE normal handlers.
+ * By calling response.end() without context.next(), we prevent the OIDC handler from executing.
  */
 @ApplicationScoped
 public class OAuthProtectedResourceFilter {
@@ -35,8 +35,8 @@ public class OAuthProtectedResourceFilter {
     String resource;
 
     /**
-     * Filtre qui intercepte la requête oauth-protected-resource.
-     * La priorité Integer.MIN_VALUE assure que ce filtre s'exécute EN PREMIER.
+     * Filter that intercepts the oauth-protected-resource request.
+     * The priority Integer.MIN_VALUE ensures this filter runs FIRST.
      */
     @RouteFilter(100)
     void interceptOAuthProtectedResource(RoutingContext context) {
@@ -48,18 +48,18 @@ public class OAuthProtectedResourceFilter {
             try {
                 JsonObject response = new JsonObject();
 
-                //Ajouter la resource si configurée
+                //add the resource
                 if (resource != null && !resource.isBlank()) {
                     response.put(OidcConstants.RESOURCE_METADATA_RESOURCE, resource);
                 }
-                // Ajouter l'authorization_server
+                // add the authorization_server
                 if (authServerUrl != null && !authServerUrl.isBlank()) {
                     JsonArray authorizationServers = new JsonArray();
                     authorizationServers.add(0, authServerUrl);
                     response.put(OidcConstants.RESOURCE_METADATA_AUTHORIZATION_SERVERS, authorizationServers);
                 }
 
-                // Ajouter scopes_supported si configuré
+                // add the scopes_supported
                 if (scopesSupported != null && !scopesSupported.isBlank()) {
                     JsonArray scopesArray = new JsonArray();
                     Arrays.stream(scopesSupported.split("[,\\s]+"))
@@ -72,13 +72,10 @@ public class OAuthProtectedResourceFilter {
 
                 LOG.debugf("OAuth Protected Resource response: %s", response.encode());
 
-                // Terminer la réponse SANS appeler context.next()
-                // Cela empêche le handler OIDC par défaut de s'exécuter
                 context.response()
                         .putHeader("Content-Type", "application/json")
                         .end(response.encode());
 
-                // NE PAS appeler context.next() pour empêcher le handler OIDC de s'exécuter
                 return;
 
             } catch (Exception e) {
@@ -88,7 +85,6 @@ public class OAuthProtectedResourceFilter {
             }
         }
 
-        // Pour toutes les autres requêtes, continuer normalement
         context.next();
     }
 }
